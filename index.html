@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Principal - MYMOZ13</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Syne:wght@700&display=swap" rel="stylesheet">
+    <style>
+        /* Estilos copiados y adaptados de principal.php */
+        body { font-family: 'Inter', sans-serif; background-color: #111; color: #e0e0e0; margin: 0; }
+        .navbar { display: flex; justify-content: space-between; padding: 15px 5%; background: rgba(18,18,18,0.95); position: sticky; top: 0; z-index: 1000; border-bottom: 1px solid #333; }
+        .nav-brand img { height: 50px; }
+        .nav-menu { display: flex; gap: 20px; align-items: center; }
+        .button-primary { background: #00BFFF; color: white; padding: 10px 20px; border-radius: 8px; text-decoration: none; border: none; cursor: pointer; }
+        .button-secondary { border: 2px solid #00BFFF; color: #00BFFF; padding: 8px 18px; border-radius: 8px; text-decoration: none; }
+        
+        .section-hero { padding: 100px 20px; text-align: center; background: url('https://images.unsplash.com/photo-1469334031218-e382a71b716b?q=80') center/cover; position: relative; color: white; }
+        .hero-overlay { position: absolute; top:0; left:0; width:100%; height:100%; background: rgba(0,0,0,0.5); }
+        .hero-content { position: relative; z-index: 2; }
+        h1 { font-family: 'Syne', sans-serif; font-size: 3.5rem; margin-bottom: 20px; }
+        
+        .section-catalog { padding: 50px 5%; }
+        .catalog-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 30px; }
+        .product-card { background: #1e1e1e; border: 1px solid #333; border-radius: 16px; overflow: hidden; transition: transform 0.3s; }
+        .product-card:hover { transform: translateY(-5px); }
+        .product-img { width: 100%; height: 250px; object-fit: cover; }
+        .product-info { padding: 20px; }
+        .price { color: #FF00FF; font-size: 1.2rem; font-weight: bold; display: block; margin: 10px 0; }
+        
+        /* Carrito */
+        .cart-sidebar { position: fixed; top: 0; right: -400px; width: 350px; height: 100%; background: #1e1e1e; z-index: 2000; transition: right 0.3s; padding: 20px; box-shadow: -5px 0 30px rgba(0,0,0,0.5); display: flex; flex-direction: column; }
+        .cart-sidebar.open { right: 0; }
+        .cart-items { flex: 1; overflow-y: auto; margin-top: 20px; }
+        .cart-item { display: flex; margin-bottom: 15px; border-bottom: 1px solid #333; padding-bottom: 10px; }
+        .cart-item img { width: 50px; height: 50px; border-radius: 5px; margin-right: 10px; }
+    </style>
+</head>
+<body>
+    <div class="navbar">
+        <a href="#" class="nav-brand"><img src="image/logo.jpeg" alt="Logo"></a>
+        <div class="nav-menu">
+            <div id="user-area"></div>
+            <div onclick="toggleCart()" style="cursor:pointer;">🛒 <span id="cart-count">0</span></div>
+        </div>
+    </div>
+
+    <section class="section-hero">
+        <div class="hero-overlay"></div>
+        <div class="hero-content">
+            <h1>Viste tu actitud <span style="color:#FF00FF">MYMOZ13</span></h1>
+            <p>Moda única y estilo sin límites.</p>
+        </div>
+    </section>
+
+    <section class="section-catalog">
+        <h2 style="font-family:'Syne'; color:white; text-align:center; margin-bottom:40px;">Catálogo</h2>
+        <div class="catalog-grid" id="catalog">
+            <!-- Productos inyectados por JS -->
+        </div>
+    </section>
+
+    <div class="cart-sidebar" id="cartSidebar">
+        <div style="display:flex; justify-content:space-between;">
+            <h3>Tu Carrito</h3>
+            <button onclick="toggleCart()" style="background:none; border:none; color:white; font-size:1.5rem; cursor:pointer;">×</button>
+        </div>
+        <div class="cart-items" id="cartItems"></div>
+        <div style="margin-top:20px; border-top:1px solid #333; padding-top:20px;">
+            <div style="display:flex; justify-content:space-between; font-weight:bold; margin-bottom:15px;">
+                <span>Total:</span> <span id="cartTotal">$0.00</span>
+            </div>
+            <button class="button-primary" style="width:100%;" onclick="checkout()">Finalizar Compra</button>
+        </div>
+    </div>
+
+    <script src="js/data.js"></script>
+    <script>
+        let cart = JSON.parse(localStorage.getItem('cart') || '[]');
+        const currentUser = DB.getCurrentUser();
+
+        // Renderizar Usuario
+        const userArea = document.getElementById('user-area');
+        if (currentUser) {
+            userArea.innerHTML = `Hola, ${currentUser.nombre} 
+                ${currentUser.rol === 'admin' ? '<a href="admin.html" class="button-secondary" style="margin:0 10px;">Admin</a>' : ''}
+                <button onclick="DB.logout(); location.reload()" class="button-primary">Salir</button>`;
+        } else {
+            userArea.innerHTML = `<a href="login.html" class="button-secondary">Login</a> <a href="registro.html" class="button-primary">Registro</a>`;
+        }
+
+        // Renderizar Productos
+        const products = DB.getProducts();
+        const catalog = document.getElementById('catalog');
+        products.forEach(p => {
+            // Manejo de múltiples imágenes
+            const img = p.imagen.split(',')[0]; 
+            catalog.innerHTML += `
+                <div class="product-card">
+                    <img src="${img}" class="product-img">
+                    <div class="product-info">
+                        <h3>${p.nombre}</h3>
+                        <span class="price">$${p.precio}</span>
+                        <button class="button-primary" style="width:100%" onclick="addToCart(${p.id})">Agregar</button>
+                    </div>
+                </div>
+            `;
+        });
+
+        // Lógica del Carrito
+        function addToCart(id) {
+            if (currentUser && currentUser.rol === 'admin') {
+                alert('Los administradores no pueden comprar.');
+                return;
+            }
+            const prod = products.find(p => p.id == id);
+            const existing = cart.find(item => item.id == id);
+            if (existing) existing.cantidad++;
+            else cart.push({ ...prod, cantidad: 1 });
+            
+            saveCart();
+            toggleCart(true);
+        }
+
+        function saveCart() {
+            localStorage.setItem('cart', JSON.stringify(cart));
+            updateCartUI();
+        }
+
+        function updateCartUI() {
+            document.getElementById('cart-count').innerText = cart.reduce((acc, item) => acc + item.cantidad, 0);
+            const container = document.getElementById('cartItems');
+            container.innerHTML = '';
+            let total = 0;
+            cart.forEach((item, index) => {
+                total += item.precio * item.cantidad;
+                container.innerHTML += `
+                    <div class="cart-item">
+                        <img src="${item.imagen.split(',')[0]}">
+                        <div style="flex:1">
+                            <div>${item.nombre}</div>
+                            <div style="color:#888">$${item.precio} x ${item.cantidad}</div>
+                        </div>
+                        <button onclick="removeFromCart(${index})" style="color:red; background:none; border:none; cursor:pointer;">🗑️</button>
+                    </div>
+                `;
+            });
+            document.getElementById('cartTotal').innerText = '$' + total.toFixed(2);
+        }
+
+        function removeFromCart(index) {
+            cart.splice(index, 1);
+            saveCart();
+        }
+
+        function toggleCart(forceOpen = false) {
+            const sidebar = document.getElementById('cartSidebar');
+            if (forceOpen) sidebar.classList.add('open');
+            else sidebar.classList.toggle('open');
+        }
+
+        function checkout() {
+            if (!currentUser) {
+                alert('Inicia sesión para comprar');
+                window.location.href = 'login.html';
+                return;
+            }
+            if (cart.length === 0) return alert('Carrito vacío');
+            alert('¡Pedido enviado! (Simulación)');
+            cart = [];
+            saveCart();
+        }
+
+        updateCartUI();
+    </script>
+</body>
+</html>

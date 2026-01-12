@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Admin Panel</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Syne:wght@700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background: #111; color: #e0e0e0; padding: 20px; }
+        .container { max-width: 800px; margin: 0 auto; }
+        .card { background: #1e1e1e; padding: 20px; border-radius: 10px; margin-bottom: 20px; border: 1px solid #333; }
+        input, button { padding: 10px; margin-bottom: 10px; width: 100%; box-sizing: border-box; }
+        input { background: #2a2a2a; border: 1px solid #444; color: white; }
+        button { background: #00BFFF; color: white; border: none; cursor: pointer; font-weight: bold; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 10px; border-bottom: 1px solid #333; text-align: left; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+            <h1>Panel Admin</h1>
+            <a href="index.html" style="color:#00BFFF">Ir a Tienda</a>
+        </div>
+
+        <div class="card">
+            <h3>Agregar Producto</h3>
+            <form id="addForm">
+                <input type="text" id="p_nombre" placeholder="Nombre" required>
+                <input type="number" id="p_precio" placeholder="Precio" required>
+                <input type="text" id="p_img" placeholder="URL de Imagen (Ej: https://...)" required>
+                <button type="submit">Guardar</button>
+            </form>
+        </div>
+
+        <div class="card">
+            <h3>Productos Actuales</h3>
+            <table id="prodTable">
+                <thead><tr><th>Nombre</th><th>Precio</th><th>Acción</th></tr></thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+
+    <script src="js/data.js"></script>
+    <script>
+        const user = DB.getCurrentUser();
+        if (!user || user.rol !== 'admin') window.location.href = 'login.html';
+
+        function render() {
+            const tbody = document.querySelector('#prodTable tbody');
+            tbody.innerHTML = '';
+            DB.getProducts().forEach(p => {
+                tbody.innerHTML += `<tr>
+                    <td>${p.nombre}</td>
+                    <td>$${p.precio}</td>
+                    <td><button onclick="del(${p.id})" style="background:red; width:auto; padding:5px 10px;">X</button></td>
+                </tr>`;
+            });
+        }
+
+        document.getElementById('addForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            DB.saveProduct({
+                nombre: document.getElementById('p_nombre').value,
+                precio: parseFloat(document.getElementById('p_precio').value),
+                imagen: document.getElementById('p_img').value,
+                stock: 10 // Default
+            });
+            render();
+            e.target.reset();
+        });
+
+        function del(id) {
+            if(confirm('¿Eliminar?')) {
+                DB.deleteProduct(id);
+                render();
+            }
+        }
+        render();
+    </script>
+</body>
+</html>
